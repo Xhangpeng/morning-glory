@@ -1,0 +1,6 @@
+{
+  "name": "School Whitelabel System",
+  "description": "An interactive, professional-grade white-labeling builder, admin console, and live customization platform for academic institutions and academy portals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

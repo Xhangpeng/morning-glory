@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+
+  <head>
+    <script>
+      (function() {
+        try {
+          var originalFetch = window.fetch;
+          Object.defineProperty(window, 'fetch', {
+            get: function() { return originalFetch; },
+            set: function(val) { originalFetch = val; },
+            configurable: true,
+            enumerable: true
+          });
+        } catch (e) {
+          console.warn('Could not redefine window.fetch:', e);
+        }
+      })();
+    </script>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/assets-images/school-logo.jpg" />
+    <link rel="apple-touch-icon" href="/assets-images/school-logo.jpg" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Morning Glory Secondary School — Founded 2066 B.S., Affiliated with PABSON. A leading +2 college in Bheemdatt, Kanchanpur offering Management, Hotel Management, Computer Science, Sports Science, and Education programs." />
+    <meta name="theme-color" content="#0F3D2E" />
+    <meta name="author" content="Morning Glory Secondary School" />
+    <meta name="keywords" content="Morning Glory Secondary School, +2 college Kanchanpur, Bheemdatt school, PABSON, Management, Hotel Management, Computer Science, Sports Science, Education" />
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Morning Glory Secondary School — Bheemdatt, Kanchanpur" />
+    <meta property="og:description" content="A leading +2 college in Bheemdatt, Kanchanpur. Educating · Inspiring · Leading since 2066 B.S." />
+    <meta property="og:image" content="/assets-images/school-logo.jpg" />
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Morning Glory Secondary School" />
+    <meta name="twitter:description" content="A leading +2 college in Bheemdatt, Kanchanpur. Educating · Inspiring · Leading since 2066 B.S." />
+    <title>Morning Glory Secondary School — Bheemdatt, Kanchanpur</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,400;1,9..144,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+
+</html>
