@@ -9,7 +9,12 @@ const sourceDir = sourceCandidates.find((candidate) => fs.existsSync(candidate))
 const targetDir = path.join(process.cwd(), 'public', 'assets-images');
 
 if (!sourceDir) {
-  throw new Error(`No image source folder found. Checked: ${sourceCandidates.join(', ')}`);
+  if (fs.existsSync(targetDir) && fs.readdirSync(targetDir).length > 0) {
+    console.log(`No external image source folder found. Using committed assets in ${targetDir}.`);
+    process.exit(0);
+  }
+
+  throw new Error(`No image source folder found and no committed assets were found. Checked: ${sourceCandidates.join(', ')}`);
 }
 
 // Ensure target directory exists

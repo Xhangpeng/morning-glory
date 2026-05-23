@@ -1,4 +1,4 @@
-name: Deploy Western Public Academy to GitHub Pages
+name: Deploy Morning Glory to GitHub Pages
 
 on:
   push:
@@ -44,8 +44,8 @@ jobs:
 
       - name: Add GitHub Pages SPA fallback and no-Jekyll marker
         run: |
-          cp dist/public/index.html dist/public/404.html
-          touch dist/public/.nojekyll
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -53,7 +53,7 @@ jobs:
       - name: Upload production artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist/public
+          path: dist
 
   deploy:
     name: Publish to GitHub Pages
