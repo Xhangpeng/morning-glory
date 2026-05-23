@@ -12,7 +12,7 @@ import {
 } from "firebase/firestore";
 import type { Unsubscribe } from "firebase/firestore";
 import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { db, storage } from "@/lib/firebase";
+import { auth, db, storage } from "@/lib/firebase";
 
 export type NoticeCategory = "general" | "exams" | "academic" | "events";
 export type GalleryCategory = "campus" | "programs" | "events" | "recreation" | "community";
@@ -55,6 +55,7 @@ const galleryCollection = "gallery";
 const localNoticesKey = "MGSS-local-notices";
 const localGalleryKey = "MGSS-local-gallery";
 const localChangeEvent = "MGSS-local-cms-change";
+const useSupabaseStorage = import.meta.env.VITE_USE_SUPABASE_STORAGE === "true";
 
 type AdminContentOptions = {
   local?: boolean;
@@ -76,6 +77,33 @@ function requireDb() {
 function requireStorage() {
   if (!storage) throw new Error("Firebase Storage is not configured.");
   return storage;
+}
+
+async function uploadImageWithSupabaseApi(file: File, folder: "gallery" | "notices") {
+  const token = await auth?.currentUser?.getIdToken();
+  if (!token) throw new Error("Sign in with the admin Google account before uploading images.");
+
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("folder", folder);
+
+  const response = await fetch("/api/upload-image", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(typeof payload.error === "string" ? payload.error : "Image upload failed.");
+  }
+
+  return {
+    src: String(payload.src ?? ""),
+    storagePath: String(payload.storagePath ?? ""),
+  };
 }
 
 function cleanFileName(name: string) {
@@ -217,6 +245,15 @@ function extensionFromMimeType(type: string) {
 async function uploadDataUrlToStorage(src: string, pathPrefix: string, id: string) {
   if (!src.startsWith("data:")) return { src, storagePath: "" };
 
+  if (useSupabaseStorage) {
+    const response = await fetch(src);
+    const blob = await response.blob();
+    const file = new File([blob], `${cleanFileName(id)}.${extensionFromMimeType(blob.type)}`, {
+      type: blob.type || "image/jpeg",
+    });
+    return uploadImageWithSupabaseApi(file, pathPrefix === "notices" ? "notices" : "gallery");
+  }
+
   const bucket = requireStorage();
   const response = await fetch(src);
   const blob = await response.blob();
@@ -264,7 +301,7 @@ export function getLocalContentCounts() {
 
 export async function migrateLocalContentToFirebase() {
   const firestore = requireDb();
-  requireStorage();
+  if (!useSupabaseStorage) requireStorage();
 
   const localNotices = readLocalNotices();
   const localGallery = readLocalGalleryItems();
@@ -440,7 +477,16 @@ export async function saveNotice(input: Omit<NoticeItem, "id"> & { id?: string }
 }
 
 export async function uploadNoticeImage(file: File, options: AdminContentOptions = {}) {
-  if (!db || !storage || options.local) {
+  if (options.local || !db) {
+    return {
+      src: await fileToDataUrl(file),
+      storagePath: "",
+    };
+  }
+
+  if (useSupabaseStorage) return uploadImageWithSupabaseApi(file, "notices");
+
+  if (!storage) {
     return {
       src: await fileToDataUrl(file),
       storagePath: "",
@@ -471,14 +517,21 @@ export async function uploadGalleryImage(
   input: Omit<GalleryItem, "id" | "src" | "storagePath">,
   options: AdminContentOptions = {},
 ) {
-  if (!db || !storage || options.local) return uploadLocalGalleryImage(file, input);
+  if (!db || options.local) return uploadLocalGalleryImage(file, input);
 
   const firestore = requireDb();
-  const bucket = requireStorage();
-  const storagePath = `gallery/${Date.now()}-${cleanFileName(file.name)}`;
-  const imageRef = ref(bucket, storagePath);
-  await uploadBytes(imageRef, file, { contentType: file.type });
-  const src = await getDownloadURL(imageRef);
+  const uploaded = useSupabaseStorage
+    ? await uploadImageWithSupabaseApi(file, "gallery")
+    : await (async () => {
+        const bucket = requireStorage();
+        const storagePath = `gallery/${Date.now()}-${cleanFileName(file.name)}`;
+        const imageRef = ref(bucket, storagePath);
+        await uploadBytes(imageRef, file, { contentType: file.type });
+        return {
+          src: await getDownloadURL(imageRef),
+          storagePath,
+        };
+      })();
 
   const created = await addDoc(collection(firestore, galleryCollection), {
     title: input.title.trim(),
@@ -486,8 +539,8 @@ export async function uploadGalleryImage(
     categoryLabel: input.categoryLabel,
     alt: input.alt.trim() || input.title.trim(),
     featured: Boolean(input.featured),
-    src,
-    storagePath,
+    src: uploaded.src,
+    storagePath: uploaded.storagePath,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -534,7 +587,7 @@ export async function deleteGalleryItem(item: GalleryItem, options: AdminContent
   }
 
   await deleteDoc(doc(requireDb(), galleryCollection, item.id));
-  if (item.storagePath && storage) {
+  if (item.storagePath && storage && !item.storagePath.startsWith("supabase://")) {
     await deleteObject(ref(storage, item.storagePath)).catch(() => undefined);
   }
 }

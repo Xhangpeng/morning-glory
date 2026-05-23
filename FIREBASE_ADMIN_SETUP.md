@@ -10,7 +10,8 @@ Enable these in the Firebase console:
 
 - Authentication: Google provider
 - Firestore Database
-- Storage
+
+Firebase Storage is optional. This project can use Supabase Storage for uploaded notice and gallery images when `VITE_USE_SUPABASE_STORAGE=true`.
 
 Add your Vercel domains to Firebase Authentication > Settings > Authorized domains.
 
@@ -26,6 +27,10 @@ VITE_FIREBASE_STORAGE_BUCKET=
 VITE_FIREBASE_MESSAGING_SENDER_ID=
 VITE_FIREBASE_APP_ID=
 VITE_FIREBASE_ADMIN_EMAILS=tejsinghsaud55@gmail.com
+VITE_USE_SUPABASE_STORAGE=true
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
+SUPABASE_STORAGE_BUCKET=school-images
 ```
 
 `VITE_FIREBASE_ADMIN_EMAILS` controls who can enter the admin panel in the UI.
@@ -43,3 +48,7 @@ request.auth.token.email in [
 Then publish the rules from Firebase.
 
 Public users can read `gallery` and `notices`. Only admin emails can create, edit, or delete content.
+
+## Supabase Storage
+
+Create a public bucket named `school-images`. The app uploads images through `/api/upload-image`, which verifies the Firebase Google admin token before using the server-only Supabase service role key. Do not expose `SUPABASE_SERVICE_ROLE_KEY` in client-side code.
